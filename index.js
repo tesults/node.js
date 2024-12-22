@@ -1,7 +1,7 @@
 /*jslint node*/
 const https = require("https");
 const fs = require('fs');
-const aws = require("aws-sdk");
+const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
 
 const refreshCredentails = function (target, key, callback) {
     "use strict";
@@ -56,12 +56,13 @@ const refreshCredentails = function (target, key, callback) {
 
 const s3Create = function (auth) {
     "use strict";
-    return new aws.S3({
-        apiVersion: "2006-03-01",
-        accessKeyId: auth.AccessKeyId,
-        secretAccessKey: auth.SecretAccessKey,
-        sessionToken: auth.SessionToken,
-        region: "us-east-1"
+    return new S3Client({
+        region: "us-east-1",
+        credentials: {
+            accessKeyId: auth.AccessKeyId,
+            secretAccessKey: auth.SecretAccessKey,
+            sessionToken: auth.SessionToken
+        }
     });
 }
 
@@ -123,16 +124,18 @@ const filesUpload = function (files, key, auth, target, callback) {
                 const k = key + "/" + f.num + "/" + name;
                 const params = {Bucket: "tesults-results", Key: k, Body: fs.createReadStream(f.file)};
                 uploading += 1;
-                s3.upload(params, function(err, data) {
-                    if (err !== undefined && err !== null) {
-                        warnings.push("Unable to upload file: " + f.file);
-                    } else {
+                const run = async () => {
+                    try {
+                        const data = await s3.send(new PutObjectCommand(params));
                         filesUploaded += 1;
                         bytesUploaded += sizeInBytes;
+                    } catch (err) {
+                        warnings.push("Unable to upload file: " + f.file);
                     }
                     uploading -= 1;
                     filesUpload(files, key, auth, target, callback);
-                });
+                };
+                run();
             }
         }
     } else {

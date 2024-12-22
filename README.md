@@ -72,4 +72,4 @@ The target value, 'token' above should be replaced with your Tesults target toke
 
 ## Support
 
-support@tesults.com
+help@tesults.com
