@@ -1,7 +1,8 @@
 /*jslint node*/
 const https = require("https");
 const fs = require('fs');
-const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client } = require("@aws-sdk/client-s3");
+const { Upload } = require("@aws-sdk/lib-storage");
 
 const refreshCredentails = function (target, key, callback) {
     "use strict";
@@ -126,7 +127,11 @@ const filesUpload = function (files, key, auth, target, callback) {
                 uploading += 1;
                 const run = async () => {
                     try {
-                        const data = await s3.send(new PutObjectCommand(params));
+                        const upload = new Upload({
+                            client: s3,
+                            params: params
+                        });
+                        await upload.done();
                         filesUploaded += 1;
                         bytesUploaded += sizeInBytes;
                     } catch (err) {
